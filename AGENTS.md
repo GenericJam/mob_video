@@ -166,3 +166,13 @@ Native video work fails in ways `mix test` can't see. Reach for the richer signa
 1. **Drive the demo screen from a live host.** Activate mob_video, `mix mob.deploy --native --device <serial>`, drop a `sample.mp4` in the app's Documents dir, tap through the demo. The `{:video, ...}` messages arrive at `handle_info/2` — watch them in `mix mob.connect`.
 2. **Instrument the native seam, not the Elixir seam.** The Elixir side returns the socket immediately (logging a warning if the NIF refused the call, e.g. `{:error, :bridge_not_registered}`); the interesting behaviour is on the other side of the NIF. Add a log line at the boundary in the ObjC or Kotlin file that's misbehaving, redeploy, then decide the next change.
 3. **Isolate by operation.** The four ops share the delivery path but almost nothing else — if `probe` is fine and `clip` is broken, that's `MediaMuxer` / `AVAssetExportSession`, not JNI or `enif_send`.
+
+## Observing a running app (Insider)
+
+When a problem shows up only while the plugin runs inside an app (a reply that never arrives, a crash in a callback, a process that stalls or a mailbox that grows), observe the host app's dev node with [Insider](https://hexdocs.pm/insider) instead of guessing from the code:
+
+1. Install the CLI once: `mix escript.install hex insider_lab`, and put Mix's escripts directory on `PATH`.
+2. In the host app (e.g. `~/code/mob_plugin_demo`), deploy a dev build with `mix mob.deploy`. The app needs no Insider dependency or config: mob_dev 0.7.37 or later marks dev builds as development (Insider only observes development nodes) and release builds as production. On Android, run `mix mob.connect --no-iex` first.
+3. In the host app, `mix mob.insider` (mob_dev 0.7.37 or later) prints the node, the cookie file and the commands. The loop: `capabilities --load`, `start --component logger`, `mark`, exercise the plugin on the device, `digest --since-mark --human`, `stop`.
+
+iOS simulators and Android devices only: a physical iPhone's node isn't on this Mac's loopback, and `insider-lab` refuses it. Release builds (`mix mob.release`) are refused too. Full walkthrough: [Observing a running app with Insider](https://hexdocs.pm/mob/agentic_coding.html#observing-a-running-app-with-insider).
